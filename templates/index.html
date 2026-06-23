@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Pylc · Python Calculator</title>
+  <meta name="description" content="A beautiful calculator that computes in Python — Flask + Tailwind + Bootstrap." />
+
+  <!-- Bootstrap (offcanvas history + toasts) -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <!-- Tailwind (visual design system) -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'], mono: ['"JetBrains Mono"', 'ui-monospace', 'monospace'] },
+          colors: { accent: '#7c5cfc', accent2: '#9b7bff' },
+        },
+      },
+    };
+  </script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+</head>
+
+<body class="min-h-screen font-sans antialiased">
+  <div class="bg-orbs" aria-hidden="true"><span></span><span></span><span></span></div>
+
+  <main class="container py-4 py-md-5">
+    <div class="calc-shell mx-auto">
+
+      <!-- ===== top bar ===== -->
+      <header class="flex items-center justify-between mb-4">
+        <div class="flex items-center gap-3">
+          <div class="brand-badge">π</div>
+          <div>
+            <h1 class="text-lg font-extrabold tracking-tight leading-none">Pylc</h1>
+            <p class="brand-sub">computes in <b>Python</b></p>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="historyBtn" class="icon-btn" type="button" data-bs-toggle="offcanvas" data-bs-target="#historyPanel" title="History (H)">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v5h5"/><path d="M3.05 13A9 9 0 106 5.3L3 8"/><path d="M12 7v5l4 2"/></svg>
+          </button>
+          <button id="themeBtn" class="icon-btn" type="button" title="Toggle theme (T)">
+            <span class="theme-ico">☾</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- ===== display ===== -->
+      <section class="display" id="display">
+        <div class="display-expr" id="expr">&nbsp;</div>
+        <div class="display-result" id="result">0</div>
+      </section>
+
+      <!-- ===== mode toggle ===== -->
+      <div class="mode-toggle" role="tablist" aria-label="Calculator mode">
+        <button class="mode-tab is-active" data-mode="standard" type="button">Standard</button>
+        <button class="mode-tab" data-mode="scientific" type="button">Scientific</button>
+        <span class="mode-pill" aria-hidden="true"></span>
+      </div>
+
+      <!-- ===== scientific keypad (toggles) ===== -->
+      <div class="keypad sci-pad" id="sciPad" hidden>
+        <button class="key key-fn" data-val="sin(">sin</button>
+        <button class="key key-fn" data-val="cos(">cos</button>
+        <button class="key key-fn" data-val="tan(">tan</button>
+        <button class="key key-fn" data-val="π">π</button>
+
+        <button class="key key-fn" data-val="ln(">ln</button>
+        <button class="key key-fn" data-val="log(">log</button>
+        <button class="key key-fn" data-val="sqrt(">√</button>
+        <button class="key key-fn" data-val="^">x<sup>y</sup></button>
+
+        <button class="key key-fn" data-val="(">(</button>
+        <button class="key key-fn" data-val=")">)</button>
+        <button class="key key-fn" data-val="e">e</button>
+        <button class="key key-fn" data-action="factorial">x!</button>
+      </div>
+
+      <!-- ===== standard keypad ===== -->
+      <div class="keypad" id="pad">
+        <button class="key key-clear" data-action="clear">AC</button>
+        <button class="key key-util" data-action="delete" aria-label="delete">⌫</button>
+        <button class="key key-util" data-action="percent">%</button>
+        <button class="key key-op" data-val="÷">÷</button>
+
+        <button class="key" data-val="7">7</button>
+        <button class="key" data-val="8">8</button>
+        <button class="key" data-val="9">9</button>
+        <button class="key key-op" data-val="×">×</button>
+
+        <button class="key" data-val="4">4</button>
+        <button class="key" data-val="5">5</button>
+        <button class="key" data-val="6">6</button>
+        <button class="key key-op" data-val="−">−</button>
+
+        <button class="key" data-val="1">1</button>
+        <button class="key" data-val="2">2</button>
+        <button class="key" data-val="3">3</button>
+        <button class="key key-op" data-val="+">+</button>
+
+        <button class="key key-util" data-action="negate">±</button>
+        <button class="key" data-val="0">0</button>
+        <button class="key" data-val=".">.</button>
+        <button class="key key-eq" data-action="equals">=</button>
+      </div>
+
+      <p class="footnote">Evaluated on the server with Python · Flask · Tailwind + Bootstrap</p>
+    </div>
+  </main>
+
+  <!-- ===== history offcanvas (Bootstrap) ===== -->
+  <div class="offcanvas offcanvas-end hist-canvas" tabindex="-1" id="historyPanel" aria-labelledby="historyLabel">
+    <div class="offcanvas-header">
+      <h5 class="offcanvas-title" id="historyLabel">History</h5>
+      <div class="flex items-center gap-2">
+        <button id="clearHistory" class="hist-clear" type="button">Clear</button>
+        <button type="button" class="btn-close-x" data-bs-dismiss="offcanvas" aria-label="Close">×</button>
+      </div>
+    </div>
+    <div class="offcanvas-body">
+      <ul class="hist-list" id="histList"></ul>
+      <div class="hist-empty" id="histEmpty">No calculations yet. Your results will appear here.</div>
+    </div>
+  </div>
+
+  <!-- ===== error toast (Bootstrap) ===== -->
+  <div class="toast-container position-fixed bottom-0 start-50 translate-middle-x p-3">
+    <div id="errToast" class="toast err-toast" role="alert" aria-live="assertive" aria-atomic="true" data-bs-delay="2600">
+      <div class="toast-body" id="errToastBody">Error</div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="{{ url_for('static', filename='js/calculator.js') }}"></script>
+</body>
+</html>
